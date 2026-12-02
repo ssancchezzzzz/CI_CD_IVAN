@@ -1,0 +1,56 @@
+# Reto 9 · Seguridad y controles
+# semanales
+# Objetivo. Detectar vulnerabilidades en las dependencias aunque nadie haya
+# subido código. Los avisos nuevos pueden aparecer después de publicar una
+# versión, así que no basta con revisar cuando hay un push.
+# Parte 1. Crear el workflow de auditoría
+# 1. Crea .github/workflows/security.yml . Constrúyelo tú a partir de esta
+# especificación.
+# Cabecera
+# Nombre: Auditoria programada .
+# Dos eventos: ejecución manual ( workflow_dispatch ) y programada ( schedule ).
+# Programación: los lunes a las 07:17, hora de Madrid. La zona horaria se
+# indica con el campo timezone junto al cron , con un nombre IANA
+# (https://docs.github.com/es/actions/reference/workflows-andactions/events-that-trigger-workflows#schedule)
+# Permisos globales: solo lectura de contenido.
+# Job audit (en ubuntu-latest , con timeout-minutes de 15)
+# # Qué hace Pista
+# 1 Descargar el código actions/checkout@v4
+# 2 Preparar Node con .nvmrc y caché de npm actions/setup-node@v4
+# 3 Instalar dependencias npm ci
+# 4 Ejecutar la auditoría npm run audit:ci
+# Ayudas
+# Dónde vive el workflow: un workflow programado solo se ejecuta si el
+# fichero está en la rama por defecto. Si lo dejas en una rama, el cron nunca
+# se dispara.
+# Dos eventos, dos usos: schedule es la ejecución automática y
+# workflow_dispatch es el botón "Run workflow" para probar sin esperar al
+# lunes.
+# Reto 9 · Seguridad y controles semanales 1
+# Zona horaria: sin el campo timezone , el cron se interpreta en UTC. Busca en
+# la documentación oficial "Workflow syntax → on.schedule" cómo se
+# escribe.
+
+name: Auditoria programada
+on:
+  schedule:
+    - cron: '17 7 * * 1'
+      timezone: 'Europe/Madrid'
+  workflow_dispatch:
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Ejecutar la auditoría
+        run: npm run audit:ci
