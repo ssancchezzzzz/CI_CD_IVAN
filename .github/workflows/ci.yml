@@ -42,7 +42,7 @@ jobs:
       - name: Apagar y borrar todo siempre
         if: always()
         run: docker compose down -v
-        
+
   quality:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -80,4 +80,3 @@ jobs:
           path: coverage/
           if-no-files-found: warn
         if: always()
-      

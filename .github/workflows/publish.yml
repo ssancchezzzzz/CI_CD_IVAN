@@ -1,48 +1,68 @@
-
 name: Publicar imagen en GHCR
 on:
-    push:
-        branches: [main]
-    workflow_dispatch:
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 jobs:
-    verify:
-        runs-on: ubuntu-latest
-        steps:
-        - name: Descargar el código
-          uses: actions/checkout@v4
-        - name: Preparar Node
-          uses: actions/setup-node@v4
-          with:
-            node-version-file: .nvmrc
-            cache: npm
-        - name: Instalar dependencias
-          run: npm ci
-        - name: Ejecutar los controles
-          run: npm run lint && npm run test:unit && npm run test:integration
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Ejecutar los controles
+        run: npm run lint && npm run test:unit && npm run test:integration
 
-    publish:
-        needs: verify
-        runs-on: ubuntu-latest
-        permissions:
-            contents: read
-            packages: write
-        steps:
-        - name: Descargar el código
-          uses: actions/checkout@v4
-        - name: Nombre de imagen
-          id: image
-          run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
-        - name: Loguearse en GHCR
-          uses: docker/login-action@v3
-          with:
-            registry: ghcr.io
-            username: ${{ github.actor }}
-            password: ${{ secrets.GITHUB_TOKEN }}
-        - name: Build and push
-          uses: docker/build-push-action@v6
-          with:
-            push: true
-            tags: ${{ steps.image.outputs.name }}
-            secrets: |
-                GIT_AUTH_TOKEN=${{ secrets.MYTOKEN }}
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+      - name: Nombre de imagen
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - name: Loguearse en GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          push: true
+          tags: ${{ steps.image.outputs.name }}
+          secrets: |
+            GIT_AUTH_TOKEN=${{ secrets.MYTOKEN }}
+
+  sbom:
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Generar inventario
+        run: npm run sbom
+      - name: Subir inventario
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom
