@@ -18,11 +18,6 @@ jobs:
             cache: npm
         - name: Instalar dependencias
           run: npm ci
-        - name: Montar la carpeta site/
-          run: |
-            mkdir -p site/api
-            cp site-src/index.html site/
-            cp dist/docs/index.html site/api/
         - name: Ejecutar los controles
           run: npm run lint && npm run test:unit && npm run test:integration
 
